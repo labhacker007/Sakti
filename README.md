@@ -1,0 +1,43 @@
+# Sakti (Orion)
+
+AI-powered Threat Intelligence Command Center.
+
+## Quickstart (Docker)
+
+```bash
+docker-compose up --build -d
+```
+
+- Backend: http://localhost:8000
+- Frontend: http://localhost:3000
+
+## Local Development
+
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
+. .venv/Scripts/Activate.ps1
+pip install -r requirements.txt
+$env:PYTHONPATH="${PWD}\app"
+uvicorn app.main:app --reload
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Environment Files
+
+- `backend/.env.example`
+- `frontend/.env.example`
+
+## Notes
+
+- This is a scaffold aligned to the product spec.
+- API routes currently return `not_implemented` placeholders.
