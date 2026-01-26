@@ -151,3 +151,79 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.admin-page .ant-tabs-nav {
+  margin-bottom: 12px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.admin-subtitle {
+  color: var(--muted);
+}
+
+.admin-section {
+  margin-top: 12px;
+}
+
+.section-title {
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.admin-tile {
+  background: rgba(11, 18, 32, 0.75) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 14px !important;
+}
+
+.admin-tile .ant-statistic-title {
+  color: var(--muted);
+}
+
+.admin-tile .ant-statistic-content {
+  color: var(--text);
+}
+
+.health-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--text);
+}
+
+.health-title {
+  font-weight: 600;
+}
+
+.health-subtitle {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.setting-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.setting-note {
+  color: var(--muted);
+  font-size: 12px;
+}
