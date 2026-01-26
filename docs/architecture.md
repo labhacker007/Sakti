@@ -1,6 +1,6 @@
 # Sakti Architecture
 
-This repository follows the Orion/Sakti specification:
+This repository follows the Sakti specification:
 
 - `backend/app` contains the FastAPI modules for ingestion, extraction, hunts, reports, and admin features.
 - `frontend/src` contains the React UI with Ant Design and Zustand stores.

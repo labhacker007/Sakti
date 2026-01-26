@@ -20,7 +20,7 @@ from .knowledge.router import router as knowledge_router
 
 configure_logging()
 
-app = FastAPI(title="Sakti (Orion)", version="0.1.0")
+app = FastAPI(title="Sakti", version="0.1.0")
 
 origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
 app.add_middleware(

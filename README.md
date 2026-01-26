@@ -1,4 +1,4 @@
-# Sakti (Orion)
+# Sakti
 
 AI-powered Threat Intelligence Command Center.
 
