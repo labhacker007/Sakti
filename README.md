@@ -32,6 +32,13 @@ npm install
 npm run dev
 ```
 
+## Helper Scripts
+
+```powershell
+./scripts/dev.ps1 -Build
+./scripts/stop.ps1
+```
+
 ## Environment Files
 
 - `backend/.env.example`
