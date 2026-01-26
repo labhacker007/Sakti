@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
+from .core.database import Base, engine
 from .core.logging import configure_logging
 from .auth.router import router as auth_router
 from .users.router import router as users_router
@@ -35,6 +36,11 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.on_event("startup")
+def on_startup():
+    Base.metadata.create_all(bind=engine)
 
 
 app.include_router(auth_router)

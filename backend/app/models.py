@@ -131,6 +131,7 @@ class Article(Base, TimestampMixin):
     analyzed_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     analyzed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_high_priority: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     watchlist_match_keywords: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
 
 

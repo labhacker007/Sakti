@@ -39,6 +39,12 @@ npm run dev
 ./scripts/stop.ps1
 ```
 
+## Feed Ingestion (News & Feeds)
+
+1. Open http://localhost:3000/news
+2. Click **Add Source** and paste an RSS/Atom URL
+3. Click **Ingest All** (or **Sync** per source)
+
 ## Environment Files
 
 - `backend/.env.example`
