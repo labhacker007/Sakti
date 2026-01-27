@@ -13,6 +13,12 @@ import {
   Tag
 } from "antd";
 import {
+  CheckCircleOutlined,
+  DatabaseOutlined,
+  PauseCircleOutlined,
+  SafetyCertificateOutlined
+} from "@ant-design/icons";
+import {
   fetchSources,
   createSource,
   updateSource,
@@ -171,6 +177,9 @@ export default function Sources() {
           hoverable
           onClick={() => setSourceFilter("all")}
         >
+          <div className="tile-icon">
+            <DatabaseOutlined />
+          </div>
           <div className="tile-label">Total Sources</div>
           <div className="tile-value">{stats.total}</div>
         </Card>
@@ -179,6 +188,9 @@ export default function Sources() {
           hoverable
           onClick={() => setSourceFilter("high")}
         >
+          <div className="tile-icon">
+            <SafetyCertificateOutlined />
+          </div>
           <div className="tile-label">High Fidelity</div>
           <div className="tile-value">{stats.highFidelity}</div>
         </Card>
@@ -187,6 +199,9 @@ export default function Sources() {
           hoverable
           onClick={() => setSourceFilter("inactive")}
         >
+          <div className="tile-icon">
+            <PauseCircleOutlined />
+          </div>
           <div className="tile-label">Inactive</div>
           <div className="tile-value">{stats.inactive}</div>
         </Card>
@@ -194,21 +209,40 @@ export default function Sources() {
 
       <div className="panel-grid">
         <Card className="panel" title="Sources" loading={loading}>
+          <div className="list-actions-header">
+            <span className="list-actions-label">Active</span>
+            <span className="list-actions-label">High Fidelity</span>
+            <span className="list-actions-label">Ingest</span>
+          </div>
           <List
             dataSource={filteredSources}
             renderItem={(source) => (
               <List.Item
                 actions={[
-                  <Switch
-                    key="active"
-                    checked={source.is_active}
-                    onChange={(value) => handleToggleSource(source, "is_active", value)}
-                  />,
-                  <Switch
-                    key="hf"
-                    checked={source.high_fidelity}
-                    onChange={(value) => handleToggleSource(source, "high_fidelity", value)}
-                  />,
+                  <div key="active" className="list-action">
+                    <Switch
+                      checked={source.is_active}
+                      onChange={(value) => handleToggleSource(source, "is_active", value)}
+                    />
+                    <div className="list-action-caption">
+                      {source.is_active ? (
+                        <span>
+                          <CheckCircleOutlined /> On
+                        </span>
+                      ) : (
+                        "Off"
+                      )}
+                    </div>
+                  </div>,
+                  <div key="hf" className="list-action">
+                    <Switch
+                      checked={source.high_fidelity}
+                      onChange={(value) => handleToggleSource(source, "high_fidelity", value)}
+                    />
+                    <div className="list-action-caption">
+                      {source.high_fidelity ? "Auto-triage" : "Manual"}
+                    </div>
+                  </div>,
                   <Button
                     key="sync"
                     size="small"
@@ -256,6 +290,7 @@ export default function Sources() {
               placeholder="Add keyword or phrase"
               value={keywordInput}
               onChange={(e) => setKeywordInput(e.target.value)}
+              onPressEnter={handleAddKeyword}
             />
             <Button type="primary" onClick={handleAddKeyword}>
               Add

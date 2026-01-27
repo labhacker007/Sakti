@@ -7,12 +7,13 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
 
 :root {
   --bg: #f4f7fb;
-  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.18), rgba(244, 247, 251, 0) 55%);
-  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.16), rgba(244, 247, 251, 0) 55%);
+  /* Keep gradients subtle to avoid a "blue wash" on glass surfaces. */
+  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.10), rgba(244, 247, 251, 0) 55%);
+  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.08), rgba(244, 247, 251, 0) 55%);
 
-  --surface: rgba(255, 255, 255, 0.72);
-  --surface-strong: rgba(255, 255, 255, 0.92);
-  --surface-muted: rgba(248, 250, 252, 0.78);
+  --surface: rgba(255, 255, 255, 0.80);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --surface-muted: rgba(248, 250, 252, 0.86);
 
   --text: #0f172a;
   --text-muted: #5b6b82;
@@ -30,12 +31,12 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
 
 :root[data-theme="dark"] {
   --bg: #0b1220;
-  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.20), rgba(11, 18, 32, 0) 55%);
-  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.14), rgba(11, 18, 32, 0) 55%);
+  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.14), rgba(11, 18, 32, 0) 55%);
+  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.10), rgba(11, 18, 32, 0) 55%);
 
-  --surface: rgba(15, 23, 42, 0.62);
-  --surface-strong: rgba(15, 23, 42, 0.82);
-  --surface-muted: rgba(15, 23, 42, 0.52);
+  --surface: rgba(15, 23, 42, 0.70);
+  --surface-strong: rgba(15, 23, 42, 0.86);
+  --surface-muted: rgba(15, 23, 42, 0.60);
 
   --text: #e6edf6;
   --text-muted: #8fa3bf;
@@ -115,6 +116,10 @@ a {
   border: none !important;
   color: #071018 !important;
   font-weight: 600;
+}
+
+.ant-tag {
+  border-radius: 999px !important;
 }
 
 .ant-input,
@@ -236,6 +241,17 @@ a {
   transition: transform 0.18s ease, border 0.18s ease;
 }
 
+.tile-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
 .tile:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
@@ -277,6 +293,33 @@ a {
 
 .panel .ant-card-body {
   padding: 16px !important;
+}
+
+.list-actions-header {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  padding: 0 8px 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.list-actions-label {
+  width: 92px;
+  text-align: center;
+}
+
+.list-action {
+  width: 92px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.list-action-caption {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: center;
 }
 
 .panel-subtitle {
@@ -442,7 +485,7 @@ a {
 }
 
 .news-list {
-  background: var(--surface);
+  background: var(--surface-strong);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 14px;
@@ -507,7 +550,7 @@ a {
 }
 
 .news-reader {
-  background: var(--surface);
+  background: var(--surface-strong);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 18px 20px;
