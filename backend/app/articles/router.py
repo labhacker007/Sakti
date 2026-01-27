@@ -1,18 +1,63 @@
+from datetime import datetime, timedelta
+
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import or_
+from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
-from ..models import Article
+from ..models import Article, ArticleStatus
 from .schemas import (
     ArticleAnalysisUpdate,
     ArticleList,
     ArticleOut,
     ArticleReadUpdate,
+    ArticleStats,
     ArticleStatusUpdate,
 )
 
 router = APIRouter(prefix="/articles", tags=["articles"])
+
+
+@router.get("/stats/summary", response_model=ArticleStats)
+def stats_summary(db: Session = Depends(get_db)):
+    statuses = [status.value for status in ArticleStatus]
+    status_counts = {
+        status: db.query(Article).filter(Article.status == status).count()
+        for status in statuses
+    }
+    total = db.query(Article).count()
+    high_priority = db.query(Article).filter(Article.is_high_priority.is_(True)).count()
+    sources = db.query(Article.source_id).distinct().count()
+
+    now = datetime.utcnow()
+    sla_breaches = (
+        db.query(Article)
+        .filter(
+            or_(
+                and_(
+                    Article.status == ArticleStatus.NEW,
+                    Article.created_at < now - timedelta(hours=4),
+                ),
+                and_(
+                    Article.status == ArticleStatus.IN_ANALYSIS,
+                    Article.created_at < now - timedelta(hours=24),
+                ),
+                and_(
+                    Article.status == ArticleStatus.NEED_TO_HUNT,
+                    Article.created_at < now - timedelta(hours=8),
+                ),
+            )
+        )
+        .count()
+    )
+
+    return ArticleStats(
+        total=total,
+        status_counts=status_counts,
+        high_priority=high_priority,
+        sla_breaches=sla_breaches,
+        sources=sources,
+    )
 
 
 @router.get("/triage", response_model=ArticleList)
@@ -22,6 +67,7 @@ def triage_queue(
     status: str | None = None,
     unread_only: bool = False,
     high_priority_only: bool = False,
+    sla_breached: bool = False,
     search: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -36,6 +82,24 @@ def triage_queue(
         query = query.filter(Article.is_read.is_(False))
     if high_priority_only:
         query = query.filter(Article.is_high_priority.is_(True))
+    if sla_breached:
+        now = datetime.utcnow()
+        query = query.filter(
+            or_(
+                and_(
+                    Article.status == ArticleStatus.NEW,
+                    Article.created_at < now - timedelta(hours=4),
+                ),
+                and_(
+                    Article.status == ArticleStatus.IN_ANALYSIS,
+                    Article.created_at < now - timedelta(hours=24),
+                ),
+                and_(
+                    Article.status == ArticleStatus.NEED_TO_HUNT,
+                    Article.created_at < now - timedelta(hours=8),
+                ),
+            )
+        )
     if search:
         like = f"%{search}%"
         query = query.filter(or_(Article.title.ilike(like), Article.normalized_content.ilike(like)))

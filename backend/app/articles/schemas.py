@@ -43,3 +43,11 @@ class ArticleAnalysisUpdate(BaseModel):
     executive_summary: str | None = None
     technical_summary: str | None = None
     genai_analysis_remarks: str | None = None
+
+
+class ArticleStats(BaseModel):
+    total: int
+    status_counts: dict[str, int]
+    high_priority: int
+    sla_breaches: int
+    sources: int

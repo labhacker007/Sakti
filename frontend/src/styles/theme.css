@@ -566,3 +566,33 @@ a {
     grid-template-columns: 1fr;
   }
 }
+
+.panel .ant-card-body {
+  padding: 16px !important;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ant-table {
+  background: transparent !important;
+  color: var(--text-primary);
+}
+
+.ant-table-thead > tr > th {
+  background: rgba(15, 22, 34, 0.6) !important;
+  color: var(--text-soft) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.ant-table-tbody > tr > td {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+}
+
+.ant-table-tbody > tr:hover > td {
+  background: rgba(91, 140, 255, 0.05) !important;
+}

@@ -14,3 +14,8 @@ export const markRead = async (articleId, isRead) => {
   const { data } = await api.patch(`/articles/${articleId}/read`, { is_read: isRead });
   return data;
 };
+
+export const fetchArticleStats = async () => {
+  const { data } = await api.get("/articles/stats/summary");
+  return data;
+};
