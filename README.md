@@ -11,6 +11,10 @@ docker-compose up --build -d
 - Backend: http://localhost:8000
 - Frontend: http://localhost:3000
 
+Default admin (dev):
+- Email: admin@sakti.local
+- Password: admin123admin123
+
 ## Local Development
 
 ### Backend
@@ -52,5 +56,5 @@ npm run dev
 
 ## Notes
 
-- This is a scaffold aligned to the product spec.
-- API routes currently return `not_implemented` placeholders.
+- Sources + watchlist ingestion are functional (articles are created and prioritized on keyword match).
+- JWT auth + refresh tokens + RBAC guards are functional (login required for most APIs/pages).

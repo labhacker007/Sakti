@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from ..auth.permissions import require_permission
 from ..core.database import get_db
 from ..models import Article, WatchlistKeyword
 from .schemas import WatchlistKeywordCreate, WatchlistKeywordOut, WatchlistKeywordToggle
@@ -14,12 +15,12 @@ def _match_keywords(text: str, keywords: list[str]) -> list[str]:
 
 
 @router.get("/", response_model=list[WatchlistKeywordOut])
-def list_keywords(db: Session = Depends(get_db)):
+def list_keywords(db: Session = Depends(get_db), _=Depends(require_permission("read:watchlist"))):
     return db.query(WatchlistKeyword).order_by(WatchlistKeyword.keyword.asc()).all()
 
 
 @router.post("/", response_model=WatchlistKeywordOut)
-def add_keyword(payload: WatchlistKeywordCreate, db: Session = Depends(get_db)):
+def add_keyword(payload: WatchlistKeywordCreate, db: Session = Depends(get_db), _=Depends(require_permission("manage:watchlist"))):
     keyword = payload.keyword.strip().lower()
     if not keyword:
         raise HTTPException(status_code=400, detail="Keyword is required")
@@ -36,7 +37,7 @@ def add_keyword(payload: WatchlistKeywordCreate, db: Session = Depends(get_db)):
 
 
 @router.delete("/{keyword_id}")
-def delete_keyword(keyword_id: int, db: Session = Depends(get_db)):
+def delete_keyword(keyword_id: int, db: Session = Depends(get_db), _=Depends(require_permission("manage:watchlist"))):
     keyword = db.query(WatchlistKeyword).filter(WatchlistKeyword.id == keyword_id).first()
     if not keyword:
         raise HTTPException(status_code=404, detail="Keyword not found")
@@ -46,7 +47,7 @@ def delete_keyword(keyword_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{keyword_id}", response_model=WatchlistKeywordOut)
-def toggle_keyword(keyword_id: int, payload: WatchlistKeywordToggle, db: Session = Depends(get_db)):
+def toggle_keyword(keyword_id: int, payload: WatchlistKeywordToggle, db: Session = Depends(get_db), _=Depends(require_permission("manage:watchlist"))):
     keyword = db.query(WatchlistKeyword).filter(WatchlistKeyword.id == keyword_id).first()
     if not keyword:
         raise HTTPException(status_code=404, detail="Keyword not found")
@@ -57,7 +58,7 @@ def toggle_keyword(keyword_id: int, payload: WatchlistKeywordToggle, db: Session
 
 
 @router.post("/refresh")
-def refresh_scan(db: Session = Depends(get_db)):
+def refresh_scan(db: Session = Depends(get_db), _=Depends(require_permission("manage:watchlist"))):
     keywords = (
         db.query(WatchlistKeyword)
         .filter(WatchlistKeyword.is_active.is_(True))

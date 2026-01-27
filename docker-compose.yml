@@ -2,9 +2,9 @@ services:
   postgres:
     image: postgres:15-alpine
     environment:
-      POSTGRES_USER: orion_user
-      POSTGRES_PASSWORD: orion_pass
-      POSTGRES_DB: orion_db
+      POSTGRES_USER: sakti_user
+      POSTGRES_PASSWORD: sakti_pass
+      POSTGRES_DB: sakti_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
 
@@ -18,10 +18,14 @@ services:
       context: .
       dockerfile: infra/Dockerfile.backend
     environment:
-      DATABASE_URL: postgresql://orion_user:orion_pass@postgres:5432/orion_db
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://sakti_user:sakti_pass@postgres:5432/sakti_db
       REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:3000
       GENAI_PROVIDER: ollama
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      BOOTSTRAP_ADMIN_EMAIL: admin@sakti.local
+      BOOTSTRAP_ADMIN_PASSWORD: admin123admin123
     ports:
       - "8000:8000"
     volumes:

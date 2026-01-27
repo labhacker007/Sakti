@@ -22,6 +22,9 @@ const items = [
 export default function NavBar() {
   const location = useLocation();
   const { theme, toggleTheme } = useContext(ThemeContext);
+  if (location.pathname === "/login") {
+    return null;
+  }
   const selectedKey = items.some((item) => item.key === location.pathname)
     ? location.pathname
     : "/dashboard";

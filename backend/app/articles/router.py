@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
+from ..auth.permissions import require_permission
 from ..core.database import get_db
 from ..models import Article, ArticleStatus
 from .schemas import (
@@ -19,7 +20,7 @@ router = APIRouter(prefix="/articles", tags=["articles"])
 
 
 @router.get("/stats/summary", response_model=ArticleStats)
-def stats_summary(db: Session = Depends(get_db)):
+def stats_summary(db: Session = Depends(get_db), _=Depends(require_permission("read:articles"))):
     statuses = [status.value for status in ArticleStatus]
     status_counts = {
         status: db.query(Article).filter(Article.status == status).count()
@@ -71,6 +72,7 @@ def triage_queue(
     search: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    _=Depends(require_permission("read:articles")),
 ):
     query = db.query(Article)
 
@@ -115,7 +117,7 @@ def triage_queue(
 
 
 @router.get("/{article_id}", response_model=ArticleOut)
-def get_article(article_id: int, db: Session = Depends(get_db)):
+def get_article(article_id: int, db: Session = Depends(get_db), _=Depends(require_permission("read:articles"))):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
@@ -123,7 +125,7 @@ def get_article(article_id: int, db: Session = Depends(get_db)):
 
 
 @router.patch("/{article_id}/status")
-def update_status(article_id: int, payload: ArticleStatusUpdate, db: Session = Depends(get_db)):
+def update_status(article_id: int, payload: ArticleStatusUpdate, db: Session = Depends(get_db), _=Depends(require_permission("triage:articles"))):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
@@ -133,7 +135,7 @@ def update_status(article_id: int, payload: ArticleStatusUpdate, db: Session = D
 
 
 @router.patch("/{article_id}/analysis")
-def update_analysis(article_id: int, payload: ArticleAnalysisUpdate, db: Session = Depends(get_db)):
+def update_analysis(article_id: int, payload: ArticleAnalysisUpdate, db: Session = Depends(get_db), _=Depends(require_permission("analyze:articles"))):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
@@ -144,7 +146,7 @@ def update_analysis(article_id: int, payload: ArticleAnalysisUpdate, db: Session
 
 
 @router.patch("/{article_id}/read")
-def update_read(article_id: int, payload: ArticleReadUpdate, db: Session = Depends(get_db)):
+def update_read(article_id: int, payload: ArticleReadUpdate, db: Session = Depends(get_db), _=Depends(require_permission("read:articles"))):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")

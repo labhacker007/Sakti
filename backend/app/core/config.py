@@ -5,13 +5,19 @@ from pydantic import AnyUrl
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
+    # Runtime environment: development | production | test
+    environment: str = "development"
+
     # Database
-    database_url: str = "sqlite:///./orion.db"
+    database_url: str = "sqlite:///./sakti.db"
 
     # Security
     secret_key: str = "change-me"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
+    jwt_issuer: str = "sakti"
+    jwt_audience: str = "sakti-web"
 
     # CORS
     cors_origins: str = "http://localhost:3000"
@@ -29,6 +35,17 @@ class Settings(BaseSettings):
 
     # Scheduler
     enable_automation_scheduler: bool = True
+
+    # Optional auth features
+    enable_saml: bool = False
+    enable_totp: bool = False
+    enable_registration: bool = False
+
+    # Bootstrap admin (disable in production if using SSO/IAM)
+    bootstrap_admin_email: str | None = None
+    bootstrap_admin_username: str | None = None
+    bootstrap_admin_full_name: str | None = None
+    bootstrap_admin_password: str | None = None
 
 
 settings = Settings()

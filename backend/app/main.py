@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from redis import asyncio as redis_async
+from fastapi_limiter import FastAPILimiter
 
 from .core.config import settings
 from .core.database import Base, SessionLocal, engine
-from .core.logging import configure_logging
+from .core.logging import configure_logging, logger
 from .core.schema import ensure_schema
 from .auth.router import router as auth_router
 from .users.router import router as users_router
@@ -41,20 +43,30 @@ def health():
 
 
 @app.on_event("startup")
-def on_startup():
+async def on_startup():
     Base.metadata.create_all(bind=engine)
     ensure_schema(engine)
     try:
+        redis = redis_async.from_url(settings.redis_url, encoding="utf-8", decode_responses=True)
+        await FastAPILimiter.init(redis)
+    except Exception as exc:  # noqa: BLE001
+        # Rate limiting is best-effort; do not block startup in dev.
+        logger.warning("rate_limiter_init_failed", error=str(exc))
+        pass
+    try:
         from .sources.seed import seed_recommended_sources
+        from .auth.bootstrap import bootstrap_admin
 
         db = SessionLocal()
         try:
+            bootstrap_admin(db)
             # Always attempt to seed; duplicates are skipped.
             seed_recommended_sources(db)
         finally:
             db.close()
-    except Exception:
+    except Exception as exc:  # noqa: BLE001
         # Seeding is best-effort; do not block startup.
+        logger.warning("startup_seed_failed", error=str(exc))
         pass
 
 
