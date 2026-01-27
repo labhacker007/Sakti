@@ -67,9 +67,17 @@ def _match_keywords(text: str, keywords: list[str]) -> list[str]:
 
 def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
     headers = source.headers or {}
+    request_headers = {
+        # Many TI/news sites block unknown or empty user agents.
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    request_headers.update(headers)
     response = httpx.get(
         source.url,
-        headers=headers,
+        headers=request_headers,
         timeout=30.0,
         follow_redirects=True,
     )
@@ -92,7 +100,7 @@ def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
             {
                 "title": _extract_title(response.text, source.name),
                 "link": source.url,
-                "summary": response.text,
+                "summary": response.text[:200000],
             }
         ]
 
@@ -111,10 +119,10 @@ def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
             skipped += 1
             continue
 
-        raw_content = _entry_content(entry)
-        normalized = _normalize_html(raw_content)
+        raw_content = _entry_content(entry)[:200000]
+        normalized = _normalize_html(raw_content)[:200000]
         summary = normalized[:240] if normalized else None
-        haystack = f\"{title} {normalized}\".lower()
+        haystack = f"{title} {normalized}".lower()
         matched_keywords = _match_keywords(haystack, keyword_list) if keyword_list else []
         is_high_priority = source.high_fidelity or bool(matched_keywords)
         published_at = _entry_published(entry)

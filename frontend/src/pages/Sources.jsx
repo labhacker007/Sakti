@@ -5,6 +5,7 @@ import {
   Divider,
   Input,
   List,
+  message,
   Modal,
   Select,
   Space,
@@ -14,8 +15,10 @@ import {
 import {
   fetchSources,
   createSource,
+  updateSource,
   ingestSource,
-  ingestAllSources
+  ingestAllSources,
+  seedRecommendedSources
 } from "../api/sources";
 import {
   addWatchlistKeyword,
@@ -122,6 +125,12 @@ export default function Sources() {
     await loadKeywords();
   };
 
+  const handleToggleSource = async (source, key, value) => {
+    await updateSource(source.id, { [key]: value });
+    await loadSources();
+    message.success("Source updated");
+  };
+
   return (
     <div className="page">
       <div className="page-header">
@@ -136,9 +145,19 @@ export default function Sources() {
             onClick={async () => {
               await ingestAllSources();
               await loadSources();
+              message.success("Ingestion triggered for all active sources");
             }}
           >
             Sync All
+          </Button>
+          <Button
+            onClick={async () => {
+              const res = await seedRecommendedSources();
+              await loadSources();
+              message.success(`Added ${res.created} sources (skipped ${res.skipped})`);
+            }}
+          >
+            Add Recommended
           </Button>
           <Button type="primary" onClick={() => setAdding(true)}>
             Add Source
@@ -180,7 +199,25 @@ export default function Sources() {
             renderItem={(source) => (
               <List.Item
                 actions={[
-                  <Button key="sync" size="small" onClick={() => ingestSource(source.id)}>
+                  <Switch
+                    key="active"
+                    checked={source.is_active}
+                    onChange={(value) => handleToggleSource(source, "is_active", value)}
+                  />,
+                  <Switch
+                    key="hf"
+                    checked={source.high_fidelity}
+                    onChange={(value) => handleToggleSource(source, "high_fidelity", value)}
+                  />,
+                  <Button
+                    key="sync"
+                    size="small"
+                    onClick={async () => {
+                      await ingestSource(source.id);
+                      await loadSources();
+                      message.success(`Ingested: ${source.name}`);
+                    }}
+                  >
                     Sync
                   </Button>
                 ]}
@@ -194,7 +231,16 @@ export default function Sources() {
                       {!source.is_active && <Tag color="default">Inactive</Tag>}
                     </Space>
                   }
-                  description={source.description || source.url}
+                  description={
+                    <div>
+                      <div>{source.description || source.url}</div>
+                      <div style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
+                        {source.url}
+                        {source.last_fetched ? ` • last fetched: ${new Date(source.last_fetched).toLocaleString()}` : ""}
+                        {source.fetch_error ? ` • error: ${source.fetch_error}` : ""}
+                      </div>
+                    </div>
+                  }
                 />
               </List.Item>
             )}

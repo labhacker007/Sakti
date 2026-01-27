@@ -17,7 +17,7 @@ class ArticleOut(BaseModel):
     status: str
     is_high_priority: bool
     is_read: bool
-    watchlist_match_keywords: dict[str, Any] | None
+    watchlist_match_keywords: list[str] | None
     created_at: datetime
     updated_at: datetime
 

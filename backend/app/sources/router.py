@@ -8,6 +8,7 @@ from ..core.database import get_db
 from ..ingestion.service import ingest_feed_source
 from ..models import Article, FeedSource
 from .schemas import FeedSourceCreate, FeedSourceOut, FeedSourceUpdate, SourceStats
+from .seed import seed_recommended_sources
 
 router = APIRouter(prefix="/sources", tags=["sources"])
 
@@ -131,3 +132,8 @@ def get_refresh_system():
 @router.put("/refresh/system")
 def update_refresh_system():
     return {"status": "not_implemented"}
+
+
+@router.post("/seed/recommended")
+def seed_recommended(db: Session = Depends(get_db)):
+    return seed_recommended_sources(db)

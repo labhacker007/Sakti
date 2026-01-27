@@ -2,8 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .core.config import settings
-from .core.database import Base, engine
+from .core.database import Base, SessionLocal, engine
 from .core.logging import configure_logging
+from .core.schema import ensure_schema
 from .auth.router import router as auth_router
 from .users.router import router as users_router
 from .articles.router import router as articles_router
@@ -17,6 +18,7 @@ from .audit.router import router as audit_router
 from .analytics.router import router as analytics_router
 from .chatbot.router import router as chatbot_router
 from .knowledge.router import router as knowledge_router
+from .models import FeedSource
 
 
 configure_logging()
@@ -41,6 +43,19 @@ def health():
 @app.on_event("startup")
 def on_startup():
     Base.metadata.create_all(bind=engine)
+    ensure_schema(engine)
+    try:
+        from .sources.seed import seed_recommended_sources
+
+        db = SessionLocal()
+        try:
+            # Always attempt to seed; duplicates are skipped.
+            seed_recommended_sources(db)
+        finally:
+            db.close()
+    except Exception:
+        # Seeding is best-effort; do not block startup.
+        pass
 
 
 app.include_router(auth_router)
