@@ -21,6 +21,7 @@ def triage_queue(
     source_id: int | None = None,
     status: str | None = None,
     unread_only: bool = False,
+    high_priority_only: bool = False,
     search: str | None = None,
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -33,6 +34,8 @@ def triage_queue(
         query = query.filter(Article.status == status)
     if unread_only:
         query = query.filter(Article.is_read.is_(False))
+    if high_priority_only:
+        query = query.filter(Article.is_high_priority.is_(True))
     if search:
         like = f"%{search}%"
         query = query.filter(or_(Article.title.ilike(like), Article.normalized_content.ilike(like)))

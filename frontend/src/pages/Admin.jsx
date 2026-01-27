@@ -41,6 +41,7 @@ const retentionDefaults = [
 ];
 
 export default function Admin() {
+  const [activeStat, setActiveStat] = useState(null);
   const [retention, setRetention] = useState(retentionDefaults);
   const [authSettings, setAuthSettings] = useState({
     saml: false,
@@ -112,7 +113,11 @@ export default function Admin() {
         <Row gutter={[16, 16]}>
           {stats.map((stat) => (
             <Col xs={12} md={8} lg={4} key={stat.label}>
-              <Card className="admin-tile">
+              <Card
+                className={`admin-tile ${activeStat === stat.label ? "active" : ""}`}
+                hoverable
+                onClick={() => setActiveStat(stat.label)}
+              >
                 <Statistic title={stat.label} value={stat.value} />
               </Card>
             </Col>

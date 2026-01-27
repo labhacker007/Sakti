@@ -210,3 +210,11 @@ class Report(Base, TimestampMixin):
     published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     shared_with_emails: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+
+
+class WatchlistKeyword(Base, TimestampMixin):
+    __tablename__ = "watchlist_keywords"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    keyword: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)

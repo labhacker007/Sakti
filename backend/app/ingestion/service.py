@@ -9,7 +9,7 @@ import httpx
 from bs4 import BeautifulSoup
 from sqlalchemy.orm import Session
 
-from ..models import Article, ArticleStatus, FeedSource
+from ..models import Article, ArticleStatus, FeedSource, WatchlistKeyword
 
 
 def _normalize_html(content: str) -> str:
@@ -17,6 +17,14 @@ def _normalize_html(content: str) -> str:
         return ""
     soup = BeautifulSoup(content, "html.parser")
     return soup.get_text(" ", strip=True)
+
+
+def _extract_title(html: str, fallback: str) -> str:
+    if not html:
+        return fallback
+    soup = BeautifulSoup(html, "html.parser")
+    title = soup.title.string.strip() if soup.title and soup.title.string else None
+    return title or fallback
 
 
 def _hash_external_id(value: str) -> str:
@@ -52,6 +60,11 @@ def _entry_image(entry: dict[str, Any]) -> str | None:
     return None
 
 
+def _match_keywords(text: str, keywords: list[str]) -> list[str]:
+    lowered = text.lower()
+    return [keyword for keyword in keywords if keyword in lowered]
+
+
 def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
     headers = source.headers or {}
     response = httpx.get(
@@ -63,11 +76,27 @@ def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
     response.raise_for_status()
 
     parsed = feedparser.parse(response.content)
+    watchlist_keywords = (
+        db.query(WatchlistKeyword)
+        .filter(WatchlistKeyword.is_active.is_(True))
+        .all()
+    )
+    keyword_list = [keyword.keyword.lower() for keyword in watchlist_keywords]
 
     created = 0
     skipped = 0
 
-    for entry in parsed.entries:
+    entries = parsed.entries
+    if source.feed_type in {"url", "html"} and not entries:
+        entries = [
+            {
+                "title": _extract_title(response.text, source.name),
+                "link": source.url,
+                "summary": response.text,
+            }
+        ]
+
+    for entry in entries:
         title = entry.get("title", "(untitled)")
         link = entry.get("link", source.url)
         external_raw = entry.get("id") or entry.get("guid") or f"{link}-{title}"
@@ -85,6 +114,9 @@ def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
         raw_content = _entry_content(entry)
         normalized = _normalize_html(raw_content)
         summary = normalized[:240] if normalized else None
+        haystack = f\"{title} {normalized}\".lower()
+        matched_keywords = _match_keywords(haystack, keyword_list) if keyword_list else []
+        is_high_priority = source.high_fidelity or bool(matched_keywords)
         published_at = _entry_published(entry)
 
         article = Article(
@@ -98,7 +130,8 @@ def ingest_feed_source(db: Session, source: FeedSource) -> dict[str, Any]:
             image_url=_entry_image(entry),
             published_at=published_at,
             status=ArticleStatus.NEW,
-            is_high_priority=source.high_fidelity,
+            is_high_priority=is_high_priority,
+            watchlist_match_keywords=matched_keywords or None,
         )
         db.add(article)
         created += 1
