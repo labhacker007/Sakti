@@ -109,6 +109,16 @@ class AuditLog(Base):
     user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
     event_type: Mapped[str] = mapped_column(String(64), index=True)
     action: Mapped[str] = mapped_column(String(128))
+
+    # Normalized fields used for filtering/reporting.
+    action_type: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    action_category: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    resource_type: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    severity: Mapped[str | None] = mapped_column(String(16), index=True, nullable=True)
+    endpoint: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    response_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     success: Mapped[bool] = mapped_column(Boolean, default=True)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(Text, nullable=True)

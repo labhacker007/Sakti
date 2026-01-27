@@ -37,4 +37,27 @@ def ensure_schema(engine: Engine) -> None:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE articles ADD COLUMN watchlist_match_keywords JSON"))
 
+    if "audit_logs" in tables:
+        cols = {col["name"] for col in insp.get_columns("audit_logs")}
+        patches: list[str] = []
+        if "action_type" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN action_type VARCHAR(64)")
+        if "action_category" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN action_category VARCHAR(64)")
+        if "resource_type" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN resource_type VARCHAR(64)")
+        if "resource_id" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN resource_id VARCHAR(128)")
+        if "severity" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN severity VARCHAR(16)")
+        if "endpoint" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN endpoint VARCHAR(255)")
+        if "response_summary" not in cols:
+            patches.append("ALTER TABLE audit_logs ADD COLUMN response_summary TEXT")
+
+        if patches:
+            with engine.begin() as conn:
+                for sql in patches:
+                    conn.execute(text(sql))
+
     # Add other dev-time patches here as the schema evolves.

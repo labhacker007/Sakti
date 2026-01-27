@@ -41,11 +41,33 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     user = db.query(User).filter(User.email == email).first()
 
     if not user or not user.is_active or not user.hashed_password:
-        log_event(db, user_id=user.id if user else None, event_type="LOGIN", action="login", success=False, request=request)
+        log_event(
+            db,
+            user_id=user.id if user else None,
+            event_type="LOGIN",
+            action="login",
+            action_type="LOGIN_FAILED",
+            action_category="Authentication",
+            resource_type="auth",
+            severity="warning",
+            success=False,
+            request=request,
+        )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     if not verify_password(payload.password, user.hashed_password):
-        log_event(db, user_id=user.id, event_type="LOGIN", action="login", success=False, request=request)
+        log_event(
+            db,
+            user_id=user.id,
+            event_type="LOGIN",
+            action="login",
+            action_type="LOGIN_FAILED",
+            action_category="Authentication",
+            resource_type="auth",
+            severity="warning",
+            success=False,
+            request=request,
+        )
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
     # Optional TOTP
@@ -59,7 +81,18 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
 
             totp = pyotp.TOTP(user.otp_secret)
             if not totp.verify(payload.otp, valid_window=1):
-                log_event(db, user_id=user.id, event_type="LOGIN", action="login", success=False, request=request)
+                log_event(
+                    db,
+                    user_id=user.id,
+                    event_type="LOGIN",
+                    action="login",
+                    action_type="LOGIN_FAILED",
+                    action_category="Authentication",
+                    resource_type="auth",
+                    severity="warning",
+                    success=False,
+                    request=request,
+                )
                 raise HTTPException(status_code=401, detail="Invalid OTP")
         except HTTPException:
             raise
@@ -78,7 +111,18 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     user.last_login = datetime.utcnow()
     db.commit()
 
-    log_event(db, user_id=user.id, event_type="LOGIN", action="login", success=True, request=request)
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="LOGIN",
+        action="login",
+        action_type="LOGIN",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
+        success=True,
+        request=request,
+    )
 
     return TokenResponse(
         access_token=access_token,
@@ -124,7 +168,18 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     refresh_token, refresh_exp = create_refresh_token(user_id=user.id)
     store_refresh_token(db, user_id=user.id, raw_token=refresh_token, expires_at=datetime.utcfromtimestamp(refresh_exp))
 
-    log_event(db, user_id=user.id, event_type="LOGIN", action="register", success=True, request=request)
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="LOGIN",
+        action="register",
+        action_type="REGISTER",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
+        success=True,
+        request=request,
+    )
 
     return TokenResponse(
         access_token=access_token,
@@ -172,6 +227,10 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
                 user_id=user.id,
                 event_type="LOGIN",
                 action="refresh_reuse",
+                action_type="REFRESH_REUSE",
+                action_category="Authentication",
+                resource_type="auth",
+                severity="warning",
                 success=False,
                 request=request,
                 details={"revoked_sessions": revoked},
@@ -194,7 +253,18 @@ def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get
         role=user.role.value if hasattr(user.role, "value") else str(user.role),
     )
 
-    log_event(db, user_id=user.id, event_type="LOGIN", action="refresh", success=True, request=request)
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="LOGIN",
+        action="refresh",
+        action_type="TOKEN_REFRESH",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
+        success=True,
+        request=request,
+    )
 
     return TokenResponse(
         access_token=access_token,
@@ -217,6 +287,10 @@ def logout(payload: RefreshRequest, request: Request, db: Session = Depends(get_
         user_id=user.id if user else None,
         event_type="LOGOUT",
         action="logout",
+        action_type="LOGOUT",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
         success=True,
         request=request,
         is_impersonating=bool(getattr(user, "is_impersonating", False)) if user else False,
@@ -279,6 +353,10 @@ def switch_role(payload: SwitchRoleRequest, request: Request, db: Session = Depe
         user_id=user.id,
         event_type="RBAC_CHANGE",
         action="impersonate",
+        action_type="SWITCH_ROLE",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
         success=True,
         request=request,
         details={"assumed_role": target, "original_role": user.role.value if hasattr(user.role, "value") else str(user.role)},
@@ -317,6 +395,10 @@ def restore_role(payload: SwitchRoleRequest, request: Request, db: Session = Dep
         user_id=user.id,
         event_type="RBAC_CHANGE",
         action="restore_role",
+        action_type="RESTORE_ROLE",
+        action_category="Authentication",
+        resource_type="auth",
+        severity="info",
         success=True,
         request=request,
         details={"restored_role": user.role.value if hasattr(user.role, "value") else str(user.role)},

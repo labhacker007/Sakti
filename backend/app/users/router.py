@@ -77,7 +77,20 @@ def available_roles(user: User = Depends(get_current_user)):
 @router.get("/")
 def list_users(request: Request, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     users = db.query(User).order_by(User.id.asc()).all()
-    log_event(db, user_id=admin.id, event_type="SYSTEM_CONFIG", action="list_users", success=True, request=request)
+    log_event(
+        db,
+        user_id=admin.id,
+        event_type="SYSTEM_CONFIG",
+        action="list_users",
+        action_type="LIST_USERS",
+        action_category="User Management",
+        resource_type="users",
+        severity="info",
+        success=True,
+        request=request,
+        is_impersonating=bool(getattr(admin, "is_impersonating", False)),
+        effective_role=getattr(admin, "effective_role", None),
+    )
     return {"users": [_user_payload(u) for u in users]}
 
 
@@ -86,7 +99,22 @@ def get_user(user_id: int, request: Request, db: Session = Depends(get_db), admi
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
-    log_event(db, user_id=admin.id, event_type="SYSTEM_CONFIG", action="get_user", success=True, request=request, details={"user_id": user_id})
+    log_event(
+        db,
+        user_id=admin.id,
+        event_type="SYSTEM_CONFIG",
+        action="get_user",
+        action_type="GET_USER",
+        action_category="User Management",
+        resource_type="users",
+        resource_id=str(user_id),
+        severity="info",
+        success=True,
+        request=request,
+        details={"user_id": user_id},
+        is_impersonating=bool(getattr(admin, "is_impersonating", False)),
+        effective_role=getattr(admin, "effective_role", None),
+    )
     return {"user": _user_payload(user)}
 
 
@@ -131,6 +159,11 @@ def create_user(payload: UserCreate, request: Request, db: Session = Depends(get
         user_id=admin.id,
         event_type="SYSTEM_CONFIG",
         action="create_user",
+        action_type="CREATE_USER",
+        action_category="User Management",
+        resource_type="users",
+        resource_id=str(user.id),
+        severity="info",
         success=True,
         request=request,
         details={"created_user_id": user.id, "role": role},
@@ -186,6 +219,11 @@ def update_user(user_id: int, payload: UserUpdate, request: Request, db: Session
         user_id=admin.id,
         event_type="SYSTEM_CONFIG",
         action="update_user",
+        action_type="UPDATE_USER",
+        action_category="User Management",
+        resource_type="users",
+        resource_id=str(user_id),
+        severity="info",
         success=True,
         request=request,
         details={"user_id": user_id},
@@ -213,6 +251,11 @@ def delete_user(user_id: int, request: Request, db: Session = Depends(get_db), a
         user_id=admin.id,
         event_type="SYSTEM_CONFIG",
         action="deactivate_user",
+        action_type="DELETE_USER",
+        action_category="User Management",
+        resource_type="users",
+        resource_id=str(user_id),
+        severity="warning",
         success=True,
         request=request,
         details={"user_id": user_id},

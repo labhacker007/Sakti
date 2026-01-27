@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
+from ..audit.service import log_event
 from ..auth.permissions import require_permission
 from ..core.database import get_db
-from ..models import Article, ArticleStatus
+from ..models import Article, ArticleStatus, User
 from .schemas import (
     ArticleAnalysisUpdate,
     ArticleList,
@@ -117,41 +118,129 @@ def triage_queue(
 
 
 @router.get("/{article_id}", response_model=ArticleOut)
-def get_article(article_id: int, db: Session = Depends(get_db), _=Depends(require_permission("read:articles"))):
+def get_article(
+    article_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("read:articles")),
+):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="ARTICLE_LIFECYCLE",
+        action="view_article",
+        action_type="VIEW_ARTICLE",
+        action_category="Articles",
+        resource_type="article",
+        resource_id=str(article_id),
+        severity="info",
+        success=True,
+        request=request,
+        details={"article_id": article_id},
+        is_impersonating=bool(getattr(user, "is_impersonating", False)),
+        effective_role=getattr(user, "effective_role", None),
+    )
     return article
 
 
 @router.patch("/{article_id}/status")
-def update_status(article_id: int, payload: ArticleStatusUpdate, db: Session = Depends(get_db), _=Depends(require_permission("triage:articles"))):
+def update_status(
+    article_id: int,
+    payload: ArticleStatusUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("triage:articles")),
+):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
+    old = article.status
     article.status = payload.status
     db.commit()
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="ARTICLE_LIFECYCLE",
+        action="update_status",
+        action_type="UPDATE_STATUS",
+        action_category="Articles",
+        resource_type="article",
+        resource_id=str(article_id),
+        severity="info",
+        success=True,
+        request=request,
+        details={"article_id": article_id, "from": old, "to": payload.status},
+        is_impersonating=bool(getattr(user, "is_impersonating", False)),
+        effective_role=getattr(user, "effective_role", None),
+    )
     return {"status": "updated"}
 
 
 @router.patch("/{article_id}/analysis")
-def update_analysis(article_id: int, payload: ArticleAnalysisUpdate, db: Session = Depends(get_db), _=Depends(require_permission("analyze:articles"))):
+def update_analysis(
+    article_id: int,
+    payload: ArticleAnalysisUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("analyze:articles")),
+):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(article, field, value)
     db.commit()
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="ARTICLE_LIFECYCLE",
+        action="update_analysis",
+        action_type="UPDATE_ANALYSIS",
+        action_category="Articles",
+        resource_type="article",
+        resource_id=str(article_id),
+        severity="info",
+        success=True,
+        request=request,
+        details={"article_id": article_id, "fields": list(payload.model_dump(exclude_unset=True).keys())},
+        is_impersonating=bool(getattr(user, "is_impersonating", False)),
+        effective_role=getattr(user, "effective_role", None),
+    )
     return {"status": "updated"}
 
 
 @router.patch("/{article_id}/read")
-def update_read(article_id: int, payload: ArticleReadUpdate, db: Session = Depends(get_db), _=Depends(require_permission("read:articles"))):
+def update_read(
+    article_id: int,
+    payload: ArticleReadUpdate,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission("read:articles")),
+):
     article = db.query(Article).filter(Article.id == article_id).first()
     if not article:
         raise HTTPException(status_code=404, detail="Article not found")
     article.is_read = payload.is_read
     db.commit()
+    log_event(
+        db,
+        user_id=user.id,
+        event_type="ARTICLE_LIFECYCLE",
+        action="update_read",
+        action_type="MARK_READ" if payload.is_read else "MARK_UNREAD",
+        action_category="Articles",
+        resource_type="article",
+        resource_id=str(article_id),
+        severity="info",
+        success=True,
+        request=request,
+        details={"article_id": article_id, "is_read": payload.is_read},
+        is_impersonating=bool(getattr(user, "is_impersonating", False)),
+        effective_role=getattr(user, "effective_role", None),
+    )
     return {"status": "updated"}
 
 
