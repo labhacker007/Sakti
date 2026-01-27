@@ -1,6 +1,8 @@
-import React from "react";
-import { Layout, Menu } from "antd";
+import React, { useContext } from "react";
+import { Layout, Menu, Space, Switch } from "antd";
 import { Link, useLocation } from "react-router-dom";
+import { ThemeContext } from "../context/ThemeContext.jsx";
+import { BulbOutlined, MoonOutlined } from "@ant-design/icons";
 
 const { Header } = Layout;
 
@@ -19,6 +21,7 @@ const items = [
 
 export default function NavBar() {
   const location = useLocation();
+  const { theme, toggleTheme } = useContext(ThemeContext);
   const selectedKey = items.some((item) => item.key === location.pathname)
     ? location.pathname
     : "/dashboard";
@@ -32,6 +35,14 @@ export default function NavBar() {
         items={items}
         className="nav-menu"
       />
+      <Space>
+        <Switch
+          checked={theme === "dark"}
+          onChange={toggleTheme}
+          checkedChildren={<MoonOutlined />}
+          unCheckedChildren={<BulbOutlined />}
+        />
+      </Space>
     </Header>
   );
 }
