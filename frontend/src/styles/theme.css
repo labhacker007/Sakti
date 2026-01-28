@@ -8,8 +8,8 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
 :root {
   --bg: #f4f7fb;
   /* Keep gradients subtle to avoid a "blue wash" on glass surfaces. */
-  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.10), rgba(244, 247, 251, 0) 55%);
-  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.08), rgba(244, 247, 251, 0) 55%);
+  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.08), rgba(244, 247, 251, 0) 55%);
+  --bg-grad-1: radial-gradient(900px 700px at 88% 0%, rgba(6, 182, 212, 0.05), rgba(244, 247, 251, 0) 55%);
 
   --surface: rgba(255, 255, 255, 0.80);
   --surface-strong: rgba(255, 255, 255, 0.94);
@@ -22,7 +22,7 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
   --accent: #2563eb;
   --accent-2: #06b6d4;
   --border: rgba(15, 23, 42, 0.12);
-  --shadow: 0 18px 42px rgba(15, 23, 42, 0.10);
+  --shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
 
   --radius-lg: 16px;
   --radius-md: 12px;
@@ -31,8 +31,8 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
 
 :root[data-theme="dark"] {
   --bg: #0b1220;
-  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.14), rgba(11, 18, 32, 0) 55%);
-  --bg-grad-1: radial-gradient(900px 700px at 90% 0%, rgba(6, 182, 212, 0.10), rgba(11, 18, 32, 0) 55%);
+  --bg-grad-0: radial-gradient(900px 600px at 15% 10%, rgba(37, 99, 235, 0.12), rgba(11, 18, 32, 0) 55%);
+  --bg-grad-1: radial-gradient(900px 700px at 88% 0%, rgba(6, 182, 212, 0.08), rgba(11, 18, 32, 0) 55%);
 
   --surface: rgba(15, 23, 42, 0.70);
   --surface-strong: rgba(15, 23, 42, 0.86);
@@ -45,7 +45,7 @@ Dark mode is available via `document.documentElement.dataset.theme = 'dark'`.
   --accent: #5b8cff;
   --accent-2: #7dd3fc;
   --border: rgba(148, 163, 184, 0.18);
-  --shadow: 0 18px 40px rgba(3, 8, 20, 0.40);
+  --shadow: 0 16px 36px rgba(3, 8, 20, 0.38);
 }
 
 * {
@@ -227,7 +227,7 @@ a {
 
 .tile-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 14px;
   margin-bottom: 18px;
 }
@@ -268,7 +268,7 @@ a {
 }
 
 .tile-value {
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   margin-top: 6px;
 }
@@ -499,6 +499,17 @@ a {
   display: none;
 }
 
+.news-list.cards .news-card {
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  margin-bottom: 12px;
+  padding: 12px 12px 14px;
+}
+
+.news-list.cards .news-card:last-child {
+  margin-bottom: 0;
+}
+
 .news-card {
   border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   padding: 12px 6px 16px;
@@ -591,6 +602,41 @@ a {
   font-size: 14px;
   padding: 40px;
   text-align: center;
+}
+
+.intel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.intel-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-muted) 86%, transparent);
+}
+
+.intel-left {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.intel-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.intel-right {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* Admin */

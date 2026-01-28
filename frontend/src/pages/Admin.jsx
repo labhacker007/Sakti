@@ -1,245 +1,402 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Badge,
+  Alert,
   Button,
   Card,
-  Col,
-  Divider,
-  InputNumber,
-  Row,
-  Statistic,
-  Switch,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
   Tabs,
-  Tag
+  Tag,
+  Typography,
+  message
 } from "antd";
-import {
-  CloudServerOutlined,
-  DatabaseOutlined,
-  LockOutlined,
-  RadarChartOutlined,
-  SettingOutlined,
-  ThunderboltOutlined,
-  ToolOutlined
-} from "@ant-design/icons";
+import { PlusOutlined, ReloadOutlined, SafetyCertificateOutlined, ToolOutlined } from "@ant-design/icons";
 
-const stats = [
-  { label: "Users", value: 7 },
-  { label: "Feed Sources", value: 20 },
-  { label: "Articles", value: 850 },
-  { label: "Hunts", value: 41 },
-  { label: "Active Connectors", value: "0 / 6" },
-  { label: "Reports", value: 0 }
-];
+import { fetchAdminSettings, fetchAdminStats, fetchGenaiStatus, fetchRbacMatrix } from "../api/admin";
+import { createConnector, listConnectors, testConnector } from "../api/connectors";
+import { createUser, listUsers, updateUser } from "../api/users";
 
-const retentionDefaults = [
-  { key: "Articles", days: 90 },
-  { key: "IOCs", days: 180 },
-  { key: "TTPs", days: 365 },
-  { key: "Hunts", days: 180 },
-  { key: "Reports", days: 730 },
-  { key: "Audit Logs", days: 365 }
-];
+const { Text } = Typography;
+
+const ROLE_OPTIONS = ["ADMIN", "EXECUTIVE", "MANAGER", "TI", "TH", "IR", "VIEWER"].map((r) => ({
+  value: r,
+  label: r
+}));
 
 export default function Admin() {
-  const [activeStat, setActiveStat] = useState(null);
-  const [retention, setRetention] = useState(retentionDefaults);
-  const [authSettings, setAuthSettings] = useState({
-    saml: false,
-    mfa: true
-  });
-  const [notifications, setNotifications] = useState({
-    email: false,
-    slack: false,
-    servicenow: false
-  });
-  const [features, setFeatures] = useState({
-    watchlist: true,
-    debug: false
-  });
+  const [activeTab, setActiveTab] = useState("overview");
 
-  const retentionCards = useMemo(
-    () =>
-      retention.map((item) => (
-        <Col key={item.key} xs={24} md={8} lg={4}>
-          <Card className="admin-tile" size="small">
-            <div style={{ fontWeight: 600 }}>{item.key}</div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8 }}>
-              <InputNumber
-                min={1}
-                max={3650}
-                value={item.days}
-                onChange={(value) => {
-                  setRetention((prev) =>
-                    prev.map((entry) =>
-                      entry.key === item.key ? { ...entry, days: value || 0 } : entry
-                    )
-                  );
-                }}
-              />
-              <span style={{ color: "#94a3b8", fontSize: 12 }}>days</span>
-            </div>
-          </Card>
-        </Col>
-      )),
-    [retention]
-  );
+  const [stats, setStats] = useState(null);
+  const [settings, setSettings] = useState(null);
+  const [genai, setGenai] = useState(null);
+  const [rbac, setRbac] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Users
+  const [users, setUsers] = useState([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [createUserOpen, setCreateUserOpen] = useState(false);
+  const [createUserForm] = Form.useForm();
+
+  // Connectors
+  const [connectors, setConnectors] = useState([]);
+  const [connectorsLoading, setConnectorsLoading] = useState(false);
+  const [createConnectorOpen, setCreateConnectorOpen] = useState(false);
+  const [createConnectorForm] = Form.useForm();
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [s, cfg, g, r] = await Promise.all([
+        fetchAdminStats(),
+        fetchAdminSettings(),
+        fetchGenaiStatus(),
+        fetchRbacMatrix()
+      ]);
+      setStats(s);
+      setSettings(cfg);
+      setGenai(g);
+      setRbac(r);
+    } catch (e) {
+      setError(e?.response?.data?.detail || "Failed to load admin data");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadUsers = useCallback(async () => {
+    setUsersLoading(true);
+    try {
+      const data = await listUsers();
+      setUsers(data.users || []);
+    } finally {
+      setUsersLoading(false);
+    }
+  }, []);
+
+  const loadConnectors = useCallback(async () => {
+    setConnectorsLoading(true);
+    try {
+      const data = await listConnectors({ include_inactive: true, limit: 200, offset: 0 });
+      setConnectors(data.items || []);
+    } finally {
+      setConnectorsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOverview();
+  }, [loadOverview]);
+
+  useEffect(() => {
+    if (activeTab === "users") loadUsers();
+    if (activeTab === "connectors") loadConnectors();
+  }, [activeTab, loadUsers, loadConnectors]);
+
+  const statTiles = useMemo(() => {
+    if (!stats) return [];
+    return [
+      { key: "users", label: "Users", value: stats.users ?? 0 },
+      { key: "feed_sources", label: "Feed Sources", value: stats.feed_sources ?? 0 },
+      { key: "articles", label: "Articles", value: stats.articles ?? 0 },
+      { key: "hunts", label: "Hunts", value: stats.hunts ?? 0 },
+      { key: "connectors", label: "Active Connectors", value: stats.active_connectors ?? 0 },
+      { key: "reports", label: "Reports", value: stats.reports ?? 0 }
+    ];
+  }, [stats]);
+
+  const usersColumns = [
+    { title: "ID", dataIndex: "id", width: 70, render: (v) => <Tag>#{v}</Tag> },
+    { title: "Username", dataIndex: "username", width: 160 },
+    { title: "Email", dataIndex: "email" },
+    {
+      title: "Role",
+      dataIndex: "role",
+      width: 140,
+      render: (v, r) => (
+        <Select
+          value={v}
+          style={{ width: 120 }}
+          options={ROLE_OPTIONS}
+          onChange={async (role) => {
+            await updateUser(r.id, { role });
+            message.success("Role updated");
+            await loadUsers();
+          }}
+        />
+      )
+    },
+    {
+      title: "Active",
+      dataIndex: "is_active",
+      width: 120,
+      render: (v, r) => (
+        <Button
+          size="small"
+          onClick={async () => {
+            await updateUser(r.id, { is_active: !v });
+            message.success("Updated");
+            await loadUsers();
+          }}
+        >
+          {v ? "Disable" : "Enable"}
+        </Button>
+      )
+    }
+  ];
+
+  const connectorsColumns = [
+    { title: "ID", dataIndex: "id", width: 70, render: (v) => <Tag>#{v}</Tag> },
+    { title: "Name", dataIndex: "name" },
+    { title: "Type", dataIndex: "connector_type", width: 160, render: (v) => <Tag>{v}</Tag> },
+    {
+      title: "Status",
+      width: 140,
+      render: (_, r) => (
+        <Tag color={!r.is_active ? "default" : r.last_test_status === "CONNECTED" ? "green" : r.last_test_status === "ERROR" ? "red" : "gold"}>
+          {!r.is_active ? "DISABLED" : r.last_test_status || "UNKNOWN"}
+        </Tag>
+      )
+    },
+    {
+      title: "Actions",
+      width: 140,
+      render: (_, r) => (
+        <Space>
+          <Button
+            size="small"
+            onClick={async () => {
+              const res = await testConnector(r.id);
+              message.info(res.message);
+              await loadConnectors();
+            }}
+          >
+            Test
+          </Button>
+        </Space>
+      )
+    }
+  ];
 
   return (
-    <div className="page admin-page">
-      <div className="admin-header">
+    <div className="page">
+      <div className="page-header">
         <div>
-          <h1>Admin Dashboard</h1>
-          <div className="admin-subtitle">System controls, platform health, and governance.</div>
+          <h1>Admin</h1>
+          <div className="page-subtitle">System administration, RBAC, connectors, and AI configuration.</div>
         </div>
-        <Button icon={<SettingOutlined />}>Refresh</Button>
+        <Space>
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={loadOverview}>
+            Refresh
+          </Button>
+        </Space>
       </div>
 
+      {error ? (
+        <Alert type="error" showIcon message="Failed to load" description={error} style={{ marginBottom: 12 }} />
+      ) : null}
+
       <Tabs
-        defaultActiveKey="overview"
+        activeKey={activeTab}
+        onChange={setActiveTab}
         items={[
-          { key: "overview", label: "Overview" },
-          { key: "genai", label: "GenAI" },
-          { key: "scheduler", label: "Job Scheduler" },
-          { key: "access", label: "Access Management" },
-          { key: "configuration", label: "Configuration" },
-          { key: "lab", label: "GenAI Lab" },
-          { key: "knowledge", label: "Knowledge Base" },
-          { key: "docs", label: "Documentation" }
+          {
+            key: "overview",
+            label: "Overview",
+            children: (
+              <>
+                <div className="tile-row">
+                  {statTiles.map((t) => (
+                    <Card key={t.key} className="tile">
+                      <div className="tile-label">{t.label}</div>
+                      <div className="tile-value">{t.value}</div>
+                    </Card>
+                  ))}
+                </div>
+
+                <div className="panel" style={{ marginTop: 12 }}>
+                  <Space size={20} wrap>
+                    <Space>
+                      <SafetyCertificateOutlined />
+                      <Text strong>Auth</Text>
+                      <Tag>{settings?.authentication?.saml_sso || "DISABLED"}</Tag>
+                      <Tag>{settings?.authentication?.mfa_otp || "DISABLED"}</Tag>
+                    </Space>
+                    <Space>
+                      <ToolOutlined />
+                      <Text strong>GenAI</Text>
+                      <Tag>{genai?.provider || "-"}</Tag>
+                      <Tag color={genai?.ollama?.configured ? "green" : "default"}>Ollama</Tag>
+                    </Space>
+                  </Space>
+                </div>
+              </>
+            )
+          },
+          {
+            key: "users",
+            label: "Users",
+            children: (
+              <div className="panel">
+                <div className="table-toolbar" style={{ justifyContent: "space-between" }}>
+                  <Text type="secondary">Manage users and roles.</Text>
+                  <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateUserOpen(true)}>
+                    Create User
+                  </Button>
+                </div>
+                <Table rowKey="id" columns={usersColumns} dataSource={users} loading={usersLoading} pagination={false} />
+
+                <Modal
+                  title="Create User"
+                  open={createUserOpen}
+                  onCancel={() => {
+                    setCreateUserOpen(false);
+                    createUserForm.resetFields();
+                  }}
+                  onOk={async () => {
+                    const values = await createUserForm.validateFields();
+                    await createUser(values);
+                    message.success("User created");
+                    setCreateUserOpen(false);
+                    createUserForm.resetFields();
+                    await loadUsers();
+                    await loadOverview();
+                  }}
+                >
+                  <Form form={createUserForm} layout="vertical" initialValues={{ role: "VIEWER", is_active: true }}>
+                    <Form.Item name="email" label="Email" rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                    <Form.Item name="username" label="Username" rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                    <Form.Item name="full_name" label="Full Name" rules={[{ required: true }]}>
+                      <Input />
+                    </Form.Item>
+                    <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+                      <Select options={ROLE_OPTIONS} />
+                    </Form.Item>
+                    <Form.Item
+                      name="password"
+                      label="Password (min 12 chars)"
+                      rules={[{ required: true, min: 12 }]}
+                    >
+                      <Input.Password />
+                    </Form.Item>
+                  </Form>
+                </Modal>
+              </div>
+            )
+          },
+          {
+            key: "connectors",
+            label: "Connectors",
+            children: (
+              <div className="panel">
+                <div className="table-toolbar" style={{ justifyContent: "space-between" }}>
+                  <Text type="secondary">Configure platform connectors (credentials are masked in UI).</Text>
+                  <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateConnectorOpen(true)}>
+                    Add Connector
+                  </Button>
+                </div>
+                <Table
+                  rowKey="id"
+                  columns={connectorsColumns}
+                  dataSource={connectors}
+                  loading={connectorsLoading}
+                  pagination={false}
+                />
+
+                <Modal
+                  title="Create Connector"
+                  open={createConnectorOpen}
+                  onCancel={() => {
+                    setCreateConnectorOpen(false);
+                    createConnectorForm.resetFields();
+                  }}
+                  onOk={async () => {
+                    const values = await createConnectorForm.validateFields();
+                    const cfg = values.config_json ? JSON.parse(values.config_json) : {};
+                    await createConnector({
+                      name: values.name,
+                      connector_type: values.connector_type,
+                      config: cfg,
+                      is_active: true
+                    });
+                    message.success("Connector created");
+                    setCreateConnectorOpen(false);
+                    createConnectorForm.resetFields();
+                    await Promise.all([loadConnectors(), loadOverview()]);
+                  }}
+                >
+                  <Form form={createConnectorForm} layout="vertical" initialValues={{ connector_type: "defender" }}>
+                    <Form.Item name="name" label="Name" rules={[{ required: true }]}>
+                      <Input placeholder="Microsoft Defender" />
+                    </Form.Item>
+                    <Form.Item name="connector_type" label="Type" rules={[{ required: true }]}>
+                      <Select options={PLATFORM_OPTIONS.map((p) => ({ value: p.value, label: p.label }))} />
+                    </Form.Item>
+                    <Form.Item
+                      name="config_json"
+                      label="Config JSON"
+                      tooltip="Paste connector config as JSON. Secrets are stored as-is; UI masks common keys."
+                    >
+                      <Input.TextArea autoSize={{ minRows: 6, maxRows: 12 }} placeholder='{"tenant_id":"...","client_id":"...","client_secret":"..."}' />
+                    </Form.Item>
+                  </Form>
+                </Modal>
+              </div>
+            )
+          },
+          {
+            key: "rbac",
+            label: "RBAC",
+            children: (
+              <div className="panel">
+                <Alert
+                  type="info"
+                  showIcon
+                  message="RBAC is currently static"
+                  description="This view shows the effective role->page and role->API permission mappings used by Sakti."
+                  style={{ marginBottom: 12 }}
+                />
+                <Card size="small" title="Role Pages" style={{ marginBottom: 12 }}>
+                  <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                    {JSON.stringify(rbac?.role_pages || {}, null, 2)}
+                  </pre>
+                </Card>
+                <Card size="small" title="Role API Permissions">
+                  <pre style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                    {JSON.stringify(rbac?.role_api_permissions || {}, null, 2)}
+                  </pre>
+                </Card>
+              </div>
+            )
+          }
         ]}
       />
 
-      <div className="admin-section">
-        <div className="section-title">System Statistics</div>
-        <Row gutter={[16, 16]}>
-          {stats.map((stat) => (
-            <Col xs={12} md={8} lg={4} key={stat.label}>
-              <Card
-                className={`admin-tile ${activeStat === stat.label ? "active" : ""}`}
-                hoverable
-                onClick={() => setActiveStat(stat.label)}
-              >
-                <Statistic title={stat.label} value={stat.value} />
-              </Card>
-            </Col>
-          ))}
-        </Row>
-      </div>
-
-      <Divider />
-
-      <div className="admin-section">
-        <div className="section-title">System Health</div>
-        <Row gutter={[16, 16]}>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="health-row">
-                <DatabaseOutlined />
-                <div>
-                  <div className="health-title">Database</div>
-                  <div className="health-subtitle">PostgreSQL</div>
-                </div>
-              </div>
-              <Tag color="green">Connected</Tag>
-            </Card>
-          </Col>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="health-row">
-                <CloudServerOutlined />
-                <div>
-                  <div className="health-title">GenAI</div>
-                  <div className="health-subtitle">6 models available</div>
-                </div>
-              </div>
-              <Tag color="green">Ollama</Tag>
-            </Card>
-          </Col>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="health-row">
-                <ToolOutlined />
-                <div>
-                  <div className="health-title">Scheduler</div>
-                  <div className="health-subtitle">7 jobs configured</div>
-                </div>
-              </div>
-              <Tag color="green">Running</Tag>
-            </Card>
-          </Col>
-        </Row>
-        <div style={{ marginTop: 12 }}>
-          <Badge status="success" text="Healthy" />
-        </div>
-      </div>
-
-      <Divider />
-
-      <div className="admin-section">
-        <div className="section-title">System Settings</div>
-        <Row gutter={[16, 16]}>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="setting-title">
-                <LockOutlined /> Authentication
-              </div>
-              <div className="setting-row">
-                <span>SAML/SSO</span>
-                <Switch checked={authSettings.saml} onChange={(value) => setAuthSettings((prev) => ({ ...prev, saml: value }))} />
-              </div>
-              <div className="setting-row">
-                <span>MFA/OTP</span>
-                <Switch checked={authSettings.mfa} onChange={(value) => setAuthSettings((prev) => ({ ...prev, mfa: value }))} />
-              </div>
-              <div className="setting-note">JWT Expiry: 1440 min</div>
-            </Card>
-          </Col>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="setting-title">
-                <RadarChartOutlined /> Notifications
-              </div>
-              <div className="setting-row">
-                <span>Email (SMTP)</span>
-                <Switch checked={notifications.email} onChange={(value) => setNotifications((prev) => ({ ...prev, email: value }))} />
-              </div>
-              <div className="setting-row">
-                <span>Slack</span>
-                <Switch checked={notifications.slack} onChange={(value) => setNotifications((prev) => ({ ...prev, slack: value }))} />
-              </div>
-              <div className="setting-row">
-                <span>ServiceNow</span>
-                <Switch checked={notifications.servicenow} onChange={(value) => setNotifications((prev) => ({ ...prev, servicenow: value }))} />
-              </div>
-            </Card>
-          </Col>
-          <Col xs={24} md={8}>
-            <Card className="admin-tile">
-              <div className="setting-title">
-                <ThunderboltOutlined /> Feature Flags
-              </div>
-              <div className="setting-row">
-                <span>Watchlists</span>
-                <Switch checked={features.watchlist} onChange={(value) => setFeatures((prev) => ({ ...prev, watchlist: value }))} />
-              </div>
-              <div className="setting-row">
-                <span>Debug Mode</span>
-                <Switch checked={features.debug} onChange={(value) => setFeatures((prev) => ({ ...prev, debug: value }))} />
-              </div>
-              <div className="setting-note">Version: 0.1.0</div>
-            </Card>
-          </Col>
-        </Row>
-      </div>
-
-      <Divider />
-
-      <div className="admin-section">
-        <div className="section-title">Data Retention Policies</div>
-        <Row gutter={[16, 16]}>{retentionCards}</Row>
-        <div className="setting-note" style={{ marginTop: 12 }}>
-          Click any value to edit retention policy.
-        </div>
-      </div>
+      <Drawer
+        open={false}
+        onClose={() => {}}
+        width={600}
+        title="(Reserved)"
+      />
     </div>
   );
 }
+
+const PLATFORM_OPTIONS = [
+  { value: "defender", label: "Defender" },
+  { value: "sentinel", label: "Sentinel" },
+  { value: "splunk", label: "Splunk" },
+  { value: "xsiam", label: "XSIAM" },
+  { value: "wiz", label: "Wiz" }
+];
+

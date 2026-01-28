@@ -17,8 +17,8 @@ class RecommendedSource:
 RECOMMENDED_SOURCES: list[RecommendedSource] = [
     RecommendedSource(
         name="Abuse.ch (feeds)",
-        description="Abuse.ch malware/URL/SSL feeds index (non-RSS).",
-        url="https://abuse.ch/feeds/",
+        description="Abuse.ch (malware/URL/SSL intel). Specific sub-feeds vary; use as a portal reference.",
+        url="https://abuse.ch/",
         feed_type="url",
         is_active=False,
         auto_fetch_enabled=False,
@@ -50,7 +50,7 @@ RECOMMENDED_SOURCES: list[RecommendedSource] = [
     RecommendedSource(
         name="CINS Score",
         description="IP reputation list (non-RSS).",
-        url="https://cins.score.com/",
+        url="https://cinsscore.com/",
         feed_type="url",
         is_active=False,
         auto_fetch_enabled=False,
@@ -152,9 +152,11 @@ RECOMMENDED_SOURCES: list[RecommendedSource] = [
     ),
     RecommendedSource(
         name="Dark Reading",
-        description="Security news (homepage; add RSS if desired).",
+        description="Security news (homepage). Some environments may block automated fetch; enable manually if needed.",
         url="https://www.darkreading.com/",
         feed_type="url",
+        is_active=False,
+        auto_fetch_enabled=False,
     ),
     RecommendedSource(
         name="SANS ISC StormCast (RSS)",

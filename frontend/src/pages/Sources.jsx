@@ -160,7 +160,9 @@ export default function Sources() {
             onClick={async () => {
               const res = await seedRecommendedSources();
               await loadSources();
-              message.success(`Added ${res.created} sources (skipped ${res.skipped})`);
+              message.success(
+                `Added ${res.created} sources (updated ${res.updated ?? 0}, skipped ${res.skipped})`
+              );
             }}
           >
             Add Recommended
@@ -270,8 +272,10 @@ export default function Sources() {
                       <div>{source.description || source.url}</div>
                       <div style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 4 }}>
                         {source.url}
-                        {source.last_fetched ? ` • last fetched: ${new Date(source.last_fetched).toLocaleString()}` : ""}
-                        {source.fetch_error ? ` • error: ${source.fetch_error}` : ""}
+                        {source.last_fetched
+                          ? ` - last fetched: ${new Date(source.last_fetched).toLocaleString()}`
+                          : ""}
+                        {source.fetch_error ? ` - error: ${source.fetch_error}` : ""}
                       </div>
                     </div>
                   }

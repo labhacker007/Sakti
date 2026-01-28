@@ -1,8 +1,9 @@
 ROLE_API_PERMISSIONS = {
-    "ADMIN": ["read:*", "write:*", "delete:*", "manage:*"],
+    "ADMIN": ["*"],
     "EXECUTIVE": [
         "read:dashboard",
         "read:reports",
+        "read:connectors",
     ],
     "MANAGER": [
         "read:dashboard",
@@ -11,6 +12,8 @@ ROLE_API_PERMISSIONS = {
         "read:reports",
         "create:reports",
         "read:audit",
+        "comment:articles",
+        "read:connectors",
     ],
     "TI": [
         "read:dashboard",
@@ -29,6 +32,8 @@ ROLE_API_PERMISSIONS = {
         "manage:sources",
         "read:watchlist",
         "manage:watchlist",
+        "comment:articles",
+        "read:connectors",
     ],
     "TH": [
         "read:dashboard",
@@ -40,6 +45,9 @@ ROLE_API_PERMISSIONS = {
         "execute:hunts",
         "manage:hunts",
         "read:sources",
+        "extract:intelligence",
+        "comment:articles",
+        "read:connectors",
     ],
     "IR": [
         "read:dashboard",
@@ -51,6 +59,9 @@ ROLE_API_PERMISSIONS = {
         "execute:hunts",
         "read:reports",
         "share:reports",
+        "extract:intelligence",
+        "comment:articles",
+        "read:connectors",
     ],
     "VIEWER": [
         "read:feed",
